@@ -1,0 +1,181 @@
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+/* ---------- DATA STRUCTURES ---------- */
+
+// Structure to store customer details
+typedef struct {
+    int ticketID;
+    char name[50];
+} Customer;
+
+// Node structure for queue
+typedef struct Node {
+    Customer data;
+    struct Node* next;
+} Node;
+
+// Queue structure
+typedef struct {
+    Node* front;
+    Node* rear;
+    int nextTicketID;
+} Queue;
+
+/* ---------- FUNCTION DECLARATIONS ---------- */
+void initQueue(Queue* q);
+int isEmpty(Queue* q);
+void enqueue(Queue* q, char* customerName);
+void dequeue(Queue* q);
+void displayQueue(Queue* q);
+void clearInputBuffer();
+void getCustomerNameInput(char* buffer, int size);
+
+/* ---------- MAIN FUNCTION ---------- */
+int main() {
+    Queue ticketQueue;
+    initQueue(&ticketQueue);
+
+    int choice;
+    char customerName[50];
+
+    printf("Welcome to the Customer Service Ticketing System\n");
+
+    while (1) {
+        printf("\n==============================\n");
+        printf("        MAIN MENU\n");
+        printf("==============================\n");
+        printf("1. Take New Ticket\n");
+        printf("2. Serve Next Customer\n");
+        printf("3. Display Waiting Queue\n");
+        printf("4. Exit\n");
+        printf("Enter your choice: ");
+
+        if (scanf("%d", &choice) != 1) {
+            printf("Invalid input. Enter a number.\n");
+            clearInputBuffer();
+            continue;
+        }
+        clearInputBuffer();
+
+        switch (choice) {
+            case 1:
+                printf("Enter Customer Name: ");
+                getCustomerNameInput(customerName, sizeof(customerName));
+                enqueue(&ticketQueue, customerName);
+                break;
+
+            case 2:
+                dequeue(&ticketQueue);
+                break;
+
+            case 3:
+                displayQueue(&ticketQueue);
+                break;
+
+            case 4:
+                printf("Exiting system. Thank you!\n");
+                exit(0);
+
+            default:
+                printf("Invalid choice. Try again.\n");
+        }
+    }
+    return 0;
+}
+
+/* ---------- QUEUE FUNCTIONS ---------- */
+
+// Initialize queue
+void initQueue(Queue* q) {
+    q->front = NULL;
+    q->rear = NULL;
+    q->nextTicketID = 101;
+}
+
+// Check if queue is empty
+int isEmpty(Queue* q) {
+    return (q->front == NULL);
+}
+
+// Add customer to queue
+void enqueue(Queue* q, char* customerName) {
+    Node* newNode = (Node*)malloc(sizeof(Node));
+    if (newNode == NULL) {
+        printf("Memory allocation failed!\n");
+        return;
+    }
+
+    newNode->data.ticketID = q->nextTicketID++;
+    strncpy(newNode->data.name, customerName, sizeof(newNode->data.name) - 1);
+    newNode->data.name[sizeof(newNode->data.name) - 1] = '\0';
+    newNode->next = NULL;
+
+    if (isEmpty(q)) {
+        q->front = q->rear = newNode;
+    } else {
+        q->rear->next = newNode;
+        q->rear = newNode;
+    }
+
+    printf("Ticket #%d generated for %s\n",
+           newNode->data.ticketID,
+           newNode->data.name);
+}
+
+// Serve customer
+void dequeue(Queue* q) {
+    if (isEmpty(q)) {
+        printf("No customers waiting.\n");
+        return;
+    }
+
+    Node* temp = q->front;
+    printf("Serving Ticket #%d (%s)\n",
+           temp->data.ticketID,
+           temp->data.name);
+
+    q->front = q->front->next;
+    if (q->front == NULL)
+        q->rear = NULL;
+
+    free(temp);
+}
+
+// Display queue
+void displayQueue(Queue* q) {
+    if (isEmpty(q)) {
+        printf("Waiting Queue is empty.\n");
+        return;
+    }
+
+    Node* current = q->front;
+    int position = 1;
+
+    printf("\n--- CURRENT WAITING QUEUE ---\n");
+    printf("Pos | Ticket ID | Customer Name\n");
+    printf("--------------------------------\n");
+
+    while (current != NULL) {
+        printf("%3d | %9d | %s\n",
+               position,
+               current->data.ticketID,
+               current->data.name);
+        current = current->next;
+        position++;
+    }
+}
+
+// Clear buffer
+void clearInputBuffer() {
+    int c;
+    while ((c = getchar()) != '\n' && c != EOF) {}
+}
+
+// Safe string input
+void getCustomerNameInput(char* buffer, int size) {
+    if (fgets(buffer, size, stdin) != NULL) {
+        buffer[strcspn(buffer, "\n")] = '\0';
+    }
+}
